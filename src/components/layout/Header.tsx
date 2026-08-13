@@ -16,8 +16,10 @@ const NAV_LINKS = [
   { href: "/manifiesto", label: "Manifiesto" },
 ];
 
-const TRANSPARENT_CAPABLE = (pathname: string) =>
-  pathname === "/" || pathname.startsWith("/perfume/");
+// Only the home page has a full-bleed dark hero directly under the header —
+// PDPs use a padded light (hueso) layout, so a transparent hueso-on-hueso
+// header there would be unreadable.
+const TRANSPARENT_CAPABLE = (pathname: string) => pathname === "/";
 
 export function Header() {
   const pathname = usePathname();
