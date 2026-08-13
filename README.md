@@ -1,36 +1,151 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MALA PIEL — Perfumería de autor
 
-## Getting Started
+Proyecto conceptual de ecommerce para MALA PIEL, una perfumería nicho unisex
+ficticia. Dirección creativa y diseño: **Takumi Studio**. Construido con
+Next.js 16 (App Router), TypeScript estricto y Tailwind CSS v4.
 
-First, run the development server:
+> Todo el catálogo, precios, stock y fórmulas son ficticios. No existe pago,
+> envío ni backend reales — ver [«Qué es demo y qué falta»](#qué-es-demo-y-qué-falta-para-vender-de-verdad).
+
+## Instalación
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev       # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Otros comandos:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build      # build de producción
+npm run start       # sirve el build de producción
+npm run lint         # ESLint
+npm run typecheck # tsc --noEmit
+npm run test          # Vitest (unit)
+npm run test:watch  # Vitest en modo watch
+npm run e2e            # Playwright (construye y arranca el sitio en :3100)
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Arquitectura
 
-## Learn More
+```
+src/
+├── app/                    # Rutas (App Router). Cada carpeta = una ruta.
+│   ├── perfume/[slug]/     # Ficha de producto
+│   ├── api/                # Route handlers: advisor, newsletter, contact
+│   └── ...                 # coleccion, discovery-set, carrito, checkout, etc.
+├── components/
+│   ├── brand/               # Wordmark y monograma (texto real, no imágenes)
+│   ├── commerce/            # Carrito, checkout, botones de compra
+│   ├── advisor/              # LA HUELLA: panel, conversación, recomendación
+│   ├── motion/                 # Secuencia de scroll del hero (canvas + GSAP)
+│   ├── collection/           # Galería, filtros, comparador, sticky CTA
+│   ├── home/                    # Secciones de la home
+│   └── ui/                        # Botón, acordeón, escala de intensidad…
+├── data/                    # products.ts, discovery-set.ts, site-config.ts
+├── lib/
+│   ├── commerce/              # Totales, validación de código, checkout schema
+│   ├── advisor/                 # Motor de recomendación local + proveedor IA
+│   ├── analytics/              # Capa de eventos desacoplada
+│   └── scroll-sequence/     # Helpers de la secuencia de 56 frames
+├── stores/                  # Zustand: carrito, consentimiento, asesor
+└── types/                   # Esquemas Zod + tipos (product, commerce, advisor)
+public/
+├── brand/                  # Piezas del brand book (manifiesto, identidad…)
+├── products/                # Foto de cada fragancia + discovery set
+└── sequences/mala-piel/  # Los 56 frames reales de ÚLTIMA COPA
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Dónde cambiar cosas
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Productos, precios, notas, stock:** `src/data/products.ts` — un único
+  array tipado y validado con Zod (`src/types/product.ts`). Cambia un campo
+  ahí y se propaga a la home, colección, ficha, buscador, JSON-LD y al motor
+  del asesor.
+- **Discovery Set:** `src/data/discovery-set.ts`.
+- **Textos de marca, envío gratis, moneda:** `src/data/site-config.ts`.
+- **Colores, tipografía, easing, radios:** variables CSS en
+  `src/app/globals.css` (`@theme inline`) y `src/lib/fonts.ts`.
+- **Frames de la secuencia de scroll:** `public/sequences/mala-piel/frames/`
+  — mantén el patrón `frame-001.webp`…`frame-056.webp`. La lógica de carga
+  vive en `src/lib/scroll-sequence/frames.ts`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Asesor olfativo — LA HUELLA
 
-## Deploy on Vercel
+Dos modos, mismo endpoint (`/api/advisor`), mismo cliente:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **`local` (por defecto):** motor determinista en
+  `src/lib/advisor/engine.ts`. Sin claves, sin red, 100% testeable
+  (`src/lib/advisor/engine.test.ts`). Puntúa cada fragancia por familia,
+  ocasión, presencia y notas a evitar; nunca usa aleatoriedad.
+- **`openai`:** activa con `ADVISOR_PROVIDER=openai` y `OPENAI_API_KEY` en
+  `.env.local`. El modelo solo puede elegir slugs reales del catálogo — si
+  alucina un slug, devuelve un JSON inválido, o la API falla, el servidor
+  cae automáticamente al motor local sin mostrar ningún error técnico al
+  usuario (ver `src/app/api/advisor/route.ts`).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+La clave de API vive solo en el servidor (`src/lib/advisor/provider.ts`
+importa `server-only`) — nunca llega al navegador.
+
+## Comercio: qué es demo y qué falta para vender de verdad
+
+**Funciona ahora mismo, sin credenciales:**
+
+- Catálogo, carrito (persistido en `localStorage`), cálculo de totales,
+  envío gratis a partir de un umbral, código de descuento del Discovery Set.
+- Checkout con validación real de formulario (Zod) que termina en una
+  confirmación de pedido — **no se cobra nada ni se llama a ninguna
+  pasarela de pago.**
+- Newsletter y formulario de contacto: validan y responden de verdad, pero
+  no envían emails ni persisten nada (ver los `route.ts` en `src/app/api/`).
+
+**Para vender de verdad**, implementa `CommerceProvider`
+(`src/types/commerce.ts`) contra un backend real y sustituye
+`src/lib/commerce/provider.ts`:
+
+- **Shopify Storefront API + Shopify Checkout** (recomendado): añade
+  `SHOPIFY_STORE_DOMAIN` y `SHOPIFY_STOREFRONT_TOKEN`, crea un cliente
+  Storefront, mapea productos por `sku`, y en `/checkout` crea un
+  `checkoutUrl` de Shopify y redirige en vez de mostrar el formulario local.
+- **Stripe Checkout** (catálogo pequeño): añade `STRIPE_SECRET_KEY` y
+  `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, crea una Checkout Session desde un
+  route handler con los `line_items` del carrito, y redirige a
+  `session.url` en vez de `CheckoutForm`.
+
+En ambos casos, el resto de la UI (colección, fichas, asesor, comparador)
+no necesita cambiar — solo la capa de commerce y el paso final del
+checkout.
+
+## Desplegar
+
+Optimizado para Vercel:
+
+```bash
+vercel
+```
+
+O cualquier hosting compatible con Next.js (`next build && next start`).
+Variables recomendadas en producción: `NEXT_PUBLIC_SITE_URL` (dominio real,
+para metadata/sitemap/robots correctos).
+
+## Calidad — verificado antes de entregar
+
+- `npm run lint` → limpio.
+- `npm run typecheck` → limpio.
+- `npm run test` → 27 tests unitarios (motor del asesor, totales del
+  carrito, persistencia del store) en verde.
+- `npm run build` → build de producción correcto, 27 rutas.
+- `npm run e2e` → 4 tests Playwright en Chromium y WebKit móvil: flujo
+  completo asesor → recomendación → ficha → carrito → checkout demo, más
+  filtros de colección y buscador.
+
+## Mejoras futuras (si aportan valor real)
+
+- Conectar Shopify/Stripe (ver arriba) para vender de verdad.
+- Cuentas de cliente reales (Shopify Customer Accounts o Auth.js).
+- Persistir la newsletter/contacto en un ESP real (Resend, Klaviyo…).
+- Tests de contraste automatizados (axe-core) integrados en CI.
+
+---
+
+Proyecto conceptual · Takumi Studio · 2026

@@ -1,0 +1,13 @@
+{
+  "brand": "MALA PIEL",
+  "fragrance": "ÚLTIMA COPA",
+  "frameCount": 56,
+  "firstFrame": "frames/frame-001.webp",
+  "lastFrame": "frames/frame-056.webp",
+  "filenamePattern": "frames/frame-{000}.webp",
+  "width": 1672,
+  "height": 941,
+  "aspectRatio": "16:9",
+  "recommendedScrollHeight": "500vh",
+  "backgroundColor": "#0E0E0E"
+}
